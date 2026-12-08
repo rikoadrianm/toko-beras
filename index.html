@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toko Beras Keluarga — Pencatatan Penjualan & Margin</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigasi (Desktop) & Bottom Bar (Mobile) -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🌾</div>
+        <div class="brand-text">
+          <h1 id="sidebarStoreName">Toko Beras</h1>
+          <span>Catatan Penjualan Harian</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Menu Utama">
+        <button class="nav-btn active" data-page="dashboard" type="button">
+          <span class="nav-ico" aria-hidden="true">📊</span>
+          <span class="nav-label">Dashboard</span>
+        </button>
+        <button class="nav-btn" data-page="kasir" type="button">
+          <span class="nav-ico" aria-hidden="true">🧾</span>
+          <span class="nav-label">Kasir Harian</span>
+        </button>
+        <button class="nav-btn" data-page="produk" type="button">
+          <span class="nav-ico" aria-hidden="true">📦</span>
+          <span class="nav-label">Produk &amp; Margin</span>
+        </button>
+        <button class="nav-btn" data-page="laporan" type="button">
+          <span class="nav-ico" aria-hidden="true">📑</span>
+          <span class="nav-label">Laporan</span>
+        </button>
+        <button class="nav-btn" data-page="pengaturan" type="button">
+          <span class="nav-ico" aria-hidden="true">⚙️</span>
+          <span class="nav-label">Pengaturan</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="egg-ticker" id="sidebarEggTicker">
+          <div class="egg-ticker-head">
+            <span>🥚 Harga Telur Aktif</span>
+            <button type="button" class="link-mini" data-goto="produk">Ubah</button>
+          </div>
+          <div class="egg-ticker-price" id="sidebarEggSell">Rp0 / kg</div>
+          <div class="egg-ticker-sub" id="sidebarEggMargin">Modal Rp0 • Margin Rp0</div>
+        </div>
+        <div class="storage-badge">
+          <span class="dot-online"></span>
+          <span>Data tersimpan lokal (Offline Ready)</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area Konten Utama -->
+    <main class="main-content">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h2 id="pageTitle">Dashboard Perkembangan Toko</h2>
+          <p id="pageSubtitle">Pantau omzet, modal, dan keuntungan harian maupun bulanan</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="today-pill" id="todayDateLabel"></span>
+          <button type="button" class="btn btn-primary" id="quickKasirBtn">+ Catat Penjualan</button>
+        </div>
+      </header>
+
+      <!-- HALAMAN 1: DASHBOARD -->
+      <section class="page active" id="page-dashboard">
+        <!-- Banner Onboarding saat belum ada transaksi -->
+        <div class="onboarding-banner hidden" id="demoOnboardingBanner">
+          <div class="onboarding-copy">
+            <strong>Belum ada transaksi tercatat.</strong>
+            <span>Mulai catat penjualan pertama di Kasir Harian, atau isi contoh data 60 hari untuk melihat langsung simulasi grafik harian &amp; bulanan.</span>
+          </div>
+          <div class="onboarding-actions">
+            <button type="button" class="btn btn-secondary" id="bannerLoadDemoBtn">Isi Data Contoh (60 Hari)</button>
+            <button type="button" class="btn btn-primary" data-goto="kasir">Buka Kasir</button>
+          </div>
+        </div>
+
+        <!-- Status Kemajuan Toko -->
+        <div class="growth-banner" id="growthStatusBanner">
+          <div class="growth-badge" id="growthBadgeIcon">📈</div>
+          <div class="growth-info">
+            <div class="growth-title" id="growthHeadline">Menghitung perkembangan toko...</div>
+            <div class="growth-desc" id="growthSubline">Bandingkan performa hari ini vs kemarin dan bulan ini vs bulan lalu.</div>
+          </div>
+        </div>
+
+        <!-- KPI Grid -->
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <div class="kpi-head">
+              <span>Omzet Hari Ini</span>
+              <span class="trend-pill" id="kpiDayRevTrend">—</span>
+            </div>
+            <div class="kpi-value" id="kpiDayRevenue">Rp0</div>
+            <div class="kpi-foot" id="kpiDayMeta">0 transaksi • Modal Rp0</div>
+          </article>
+
+          <article class="kpi-card kpi-highlight">
+            <div class="kpi-head">
+              <span>Laba Hari Ini (Margin)</span>
+              <span class="trend-pill" id="kpiDayProfTrend">—</span>
+            </div>
+            <div class="kpi-value" id="kpiDayProfit">Rp0</div>
+            <div class="kpi-foot" id="kpiDayMarginPct">Margin rata-rata 0%</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-head">
+              <span>Omzet Bulan Ini</span>
+              <span class="trend-pill" id="kpiMonthRevTrend">—</span>
+            </div>
+            <div class="kpi-value" id="kpiMonthRevenue">Rp0</div>
+            <div class="kpi-foot" id="kpiMonthMeta">0 transaksi • Modal Rp0</div>
+          </article>
+
+          <article class="kpi-card kpi-highlight">
+            <div class="kpi-head">
+              <span>Laba Bulan Ini (Margin)</span>
+              <span class="trend-pill" id="kpiMonthProfTrend">—</span>
+            </div>
+            <div class="kpi-value" id="kpiMonthProfit">Rp0</div>
+            <div class="kpi-foot" id="kpiMonthMarginPct">Margin rata-rata 0%</div>
+          </article>
+        </div>
+
+        <!-- Filter Grafik Utama -->
+        <div class="card chart-controls-bar">
+          <div class="control-group">
+            <label for="dashCategoryFilter">Filter Produk:</label>
+            <select id="dashCategoryFilter">
+              <option value="all">Semua Item (Beras, Telur, Minyak)</option>
+              <option value="beras">Beras Saja</option>
+              <option value="telur">Telur Saja</option>
+              <option value="minyak">Minyak Saja (Sunco &amp; MinyakKita)</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="dashDailyRange">Rentang Harian:</label>
+            <select id="dashDailyRange">
+              <option value="7">7 Hari Terakhir</option>
+              <option value="14">14 Hari Terakhir</option>
+              <option value="30" selected>30 Hari Terakhir</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="dashChartType">Model Grafik:</label>
+            <select id="dashChartType">
+              <option value="bar">Batang (Omzet vs Laba)</option>
+              <option value="line">Garis Tren</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="dashYearFilter">Tahun Bulanan:</label>
+            <select id="dashYearFilter"></select>
+          </div>
+        </div>
+
+        <!-- Grafik Harian & Bulanan -->
+        <div class="charts-grid">
+          <article class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h3>Grafik Penjualan Harian</h3>
+                <p class="card-sub">Perbandingan omzet harian &amp; laba bersih (margin)</p>
+              </div>
+              <div class="legend-inline">
+                <span class="leg-item"><i class="swatch swatch-rev"></i>Omzet</span>
+                <span class="leg-item"><i class="swatch swatch-prof"></i>Laba (Margin)</span>
+              </div>
+            </div>
+            <div class="chart-wrap" id="dailyChartWrap"></div>
+          </article>
+
+          <article class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h3>Grafik Penjualan Bulanan</h3>
+                <p class="card-sub">Melihat tren kemajuan toko dari bulan ke bulan</p>
+              </div>
+              <div class="legend-inline">
+                <span class="leg-item"><i class="swatch swatch-rev"></i>Omzet</span>
+                <span class="leg-item"><i class="swatch swatch-prof"></i>Laba (Margin)</span>
+              </div>
+            </div>
+            <div class="chart-wrap" id="monthlyChartWrap"></div>
+          </article>
+        </div>
+
+        <!-- Kontribusi Kategori & Produk Terlaris -->
+        <div class="dashboard-bottom-grid">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3>Kontribusi Kategori (Bulan Ini)</h3>
+                <p class="card-sub">Perbandingan Beras, Telur, dan Minyak</p>
+              </div>
+              <div class="segmented" id="donutMetricToggle">
+                <button type="button" class="seg-btn active" data-metric="revenue">Omzet</button>
+                <button type="button" class="seg-btn" data-metric="profit">Laba</button>
+              </div>
+            </div>
+            <div class="donut-layout">
+              <div class="donut-wrap" id="categoryDonutWrap"></div>
+              <div class="donut-legend" id="categoryDonutLegend"></div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h3>Produk Terlaris &amp; Penyumbang Laba (Bulan Ini)</h3>
+                <p class="card-sub">Berdasarkan total transaksi bulan berjalan</p>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th>Produk</th>
+                    <th class="num">Terjual</th>
+                    <th class="num">Omzet</th>
+                    <th class="num">Laba</th>
+                  </tr>
+                </thead>
+                <tbody id="topProductsBody"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- HALAMAN 2: KASIR HARIAN -->
+      <section class="page" id="page-kasir">
+        <div class="kasir-layout">
+          <!-- Kiri: Katalog Produk Cepat -->
+          <div class="kasir-catalog">
+            <div class="card kasir-toolbar">
+              <div class="tab-pills" id="kasirCategoryTabs">
+                <button type="button" class="tab-pill active" data-cat="all">Semua</button>
+                <button type="button" class="tab-pill" data-cat="beras">🌾 Beras</button>
+                <button type="button" class="tab-pill" data-cat="telur">🥚 Telur</button>
+                <button type="button" class="tab-pill" data-cat="minyak">🧴 Minyak</button>
+              </div>
+              <div class="kasir-tools-right">
+                <input type="search" id="kasirSearch" placeholder="Cari beras 12rb, telur, sunco..." aria-label="Cari produk" />
+                <label class="privacy-toggle" title="Sembunyikan harga modal & laba saat layar dilihat pembeli">
+                  <input type="checkbox" id="kasirPrivacyToggle" />
+                  <span>Mode Privat</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="product-grid" id="kasirProductGrid"></div>
+          </div>
+
+          <!-- Kanan: Keranjang & Pembayaran -->
+          <aside class="kasir-cart card">
+            <div class="card-header">
+              <div>
+                <h3>Keranjang Penjualan</h3>
+                <p class="card-sub" id="cartItemCountLabel">0 item dipilih</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="clearCartBtn">Kosongkan</button>
+            </div>
+
+            <div class="cart-date-row">
+              <label for="kasirTxDate">Tanggal Penjualan</label>
+              <input type="date" id="kasirTxDate" />
+            </div>
+
+            <div class="cart-items" id="kasirCartItems">
+              <div class="empty-cart">
+                <p>Klik produk di sebelah kiri untuk menambahkan ke transaksi.</p>
+              </div>
+            </div>
+
+            <div class="cart-summary">
+              <div class="summary-row total">
+                <span>Total Bayar</span>
+                <strong id="cartTotalRevenue">Rp0</strong>
+              </div>
+              <div class="summary-row private-only" id="cartProfitRow">
+                <span>Estimasi Laba (Margin)</span>
+                <strong class="text-profit" id="cartTotalProfit">Rp0 (0%)</strong>
+              </div>
+
+              <div class="payment-box">
+                <div class="pay-methods">
+                  <label>Metode Pembayaran</label>
+                  <div class="segmented full" id="kasirPaymentMethod">
+                    <button type="button" class="seg-btn active" data-method="Tunai">Tunai</button>
+                    <button type="button" class="seg-btn" data-method="QRIS">QRIS</button>
+                    <button type="button" class="seg-btn" data-method="Transfer">Transfer</button>
+                  </div>
+                </div>
+
+                <div class="cash-calc" id="kasirCashCalc">
+                  <div class="field-inline">
+                    <label for="kasirCashReceived">Uang Diterima (Rp)</label>
+                    <input type="number" id="kasirCashReceived" min="0" step="any" placeholder="Opsional..." />
+                  </div>
+                  <div class="quick-cash" id="quickCashButtons"></div>
+                  <div class="summary-row change">
+                    <span>Kembalian</span>
+                    <strong id="kasirChangeAmount">Rp0</strong>
+                  </div>
+                </div>
+
+                <div class="field-inline">
+                  <label for="kasirNote">Catatan (opsional)</label>
+                  <input type="text" id="kasirNote" placeholder="Mis. Ibu Sari / Warung..." />
+                </div>
+              </div>
+
+              <button type="button" class="btn btn-primary btn-lg btn-block" id="saveTransactionBtn" disabled>
+                Simpan Transaksi
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- HALAMAN 3: PRODUK, MODAL & MARGIN -->
+      <section class="page" id="page-produk">
+        <!-- Panel Khusus Update Harga Agen Telur -->
+        <article class="card egg-agent-panel">
+          <div class="card-header">
+            <div>
+              <h3>🥚 Update Harga Modal Agen Telur &amp; Margin</h3>
+              <p class="card-sub">Harga telur naik-turun mengikuti agen (umumnya jual Rp23.000 – Rp27.000/kg). Transaksi lama tetap aman memakai harga saat kejadian.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="toggleEggHistoryBtn">Lihat Riwayat Harga Agen</button>
+          </div>
+
+          <form id="eggAgentForm" class="egg-form-grid" novalidate>
+            <div class="form-field">
+              <label for="eggSelectProduct">Pilih Item Telur</label>
+              <select id="eggSelectProduct"></select>
+            </div>
+            <div class="form-field">
+              <label for="eggCostInput">Harga Modal Agen (Rp/kg)</label>
+              <input type="number" id="eggCostInput" min="0" step="any" required />
+            </div>
+            <div class="form-field">
+              <label for="eggCalcMode">Cara Tentukan Harga Jual</label>
+              <select id="eggCalcMode">
+                <option value="marginRp">Berdasarkan Target Margin (Rp/kg)</option>
+                <option value="marginPct">Berdasarkan Target Margin (%)</option>
+                <option value="manualSell">Input Harga Jual Langsung (Rp/kg)</option>
+              </select>
+            </div>
+            <div class="form-field" id="eggMarginRpField">
+              <label for="eggMarginRpInput">Target Margin (Rp/kg)</label>
+              <input type="number" id="eggMarginRpInput" step="any" />
+            </div>
+            <div class="form-field hidden" id="eggMarginPctField">
+              <label for="eggMarginPctInput">Target Margin (% dari harga jual)</label>
+              <input type="number" id="eggMarginPctInput" step="any" min="0" max="90" />
+            </div>
+            <div class="form-field">
+              <label for="eggSellInput">Harga Jual Akhir (Rp/kg)</label>
+              <input type="number" id="eggSellInput" min="0" step="any" required />
+            </div>
+            <div class="form-field">
+              <label for="eggRoundMode">Pembulatan Otomatis</label>
+              <select id="eggRoundMode">
+                <option value="500">Bulatkan ke Rp500</option>
+                <option value="100">Bulatkan ke Rp100</option>
+                <option value="0">Tanpa Pembulatan</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="eggNoteInput">Catatan Agen</label>
+              <input type="text" id="eggNoteInput" placeholder="Mis. Harga agen pagi naik" />
+            </div>
+            <div class="egg-preview-box">
+              <div>
+                <span>Margin Sekarang:</span>
+                <strong id="eggMarginPreviewText">Rp0 (0%)</strong>
+              </div>
+              <button type="submit" class="btn btn-primary">Simpan Harga Telur</button>
+            </div>
+          </form>
+
+          <div class="egg-history-box hidden" id="eggHistoryBox">
+            <h4>Riwayat Perubahan Harga Agen Telur</h4>
+            <div class="table-responsive">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Produk</th>
+                    <th class="num">Modal Lama &rarr; Baru</th>
+                    <th class="num">Jual Lama &rarr; Baru</th>
+                    <th>Catatan</th>
+                  </tr>
+                </thead>
+                <tbody id="eggHistoryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+
+        <!-- Toolbar Katalog Produk -->
+        <div class="card products-toolbar">
+          <div class="tab-pills" id="prodCategoryTabs">
+            <button type="button" class="tab-pill active" data-cat="all">Semua Produk</button>
+            <button type="button" class="tab-pill" data-cat="beras">🌾 Beras (11rb–20rb)</button>
+            <button type="button" class="tab-pill" data-cat="telur">🥚 Telur</button>
+            <button type="button" class="tab-pill" data-cat="minyak">🧴 Minyak (Sunco &amp; MinyakKita)</button>
+          </div>
+          <div class="toolbar-right">
+            <input type="search" id="prodSearchInput" placeholder="Cari produk..." />
+            <button type="button" class="btn btn-primary" id="addProductBtn">+ Tambah Produk</button>
+          </div>
+        </div>
+
+        <!-- Tabel Produk & Margin -->
+        <article class="card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Produk</th>
+                  <th>Kategori</th>
+                  <th>Satuan</th>
+                  <th class="num">Harga Modal</th>
+                  <th class="num">Harga Jual</th>
+                  <th class="num">Margin (Rp)</th>
+                  <th class="num">Margin (%)</th>
+                  <th>Status</th>
+                  <th class="num">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="productsTableBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- HALAMAN 4: LAPORAN & RIWAYAT -->
+      <section class="page" id="page-laporan">
+        <div class="card report-filter-bar">
+          <div class="report-tabs" id="reportViewTabs">
+            <button type="button" class="tab-pill active" data-tab="tx">Riwayat Transaksi</button>
+            <button type="button" class="tab-pill" data-tab="daily">Rekap Harian</button>
+            <button type="button" class="tab-pill" data-tab="monthly">Rekap Bulanan</button>
+          </div>
+          <div class="report-filters">
+            <input type="date" id="repStartDate" title="Tanggal Mulai" />
+            <span>s/d</span>
+            <input type="date" id="repEndDate" title="Tanggal Akhir" />
+            <select id="repCatFilter">
+              <option value="all">Semua Kategori</option>
+              <option value="beras">Beras</option>
+              <option value="telur">Telur</option>
+              <option value="minyak">Minyak</option>
+            </select>
+            <button type="button" class="btn btn-secondary" id="exportCsvBtn">Ekspor CSV / Excel</button>
+          </div>
+        </div>
+
+        <!-- Ringkasan Periode Terfilter -->
+        <div class="report-summary-strip" id="reportSummaryStrip">
+          <div><span>Jumlah Transaksi</span><strong id="repSumCount">0</strong></div>
+          <div><span>Total Omzet</span><strong id="repSumRevenue">Rp0</strong></div>
+          <div><span>Total Modal</span><strong id="repSumCost">Rp0</strong></div>
+          <div><span>Total Laba Bersih</span><strong class="text-profit" id="repSumProfit">Rp0</strong></div>
+          <div><span>Rata-rata Margin</span><strong id="repSumMargin">0%</strong></div>
+        </div>
+
+        <article class="card">
+          <div class="table-responsive" id="reportTableContainer"></div>
+        </article>
+      </section>
+
+      <!-- HALAMAN 5: PENGATURAN & BACKUP -->
+      <section class="page" id="page-pengaturan">
+        <div class="settings-grid">
+          <article class="card">
+            <h3>Profil Toko</h3>
+            <p class="card-sub">Ubah nama toko orang tua agar tampil di aplikasi &amp; hasil ekspor.</p>
+            <form id="storeSettingsForm" class="stack-form">
+              <div class="form-field">
+                <label for="settingStoreName">Nama Toko</label>
+                <input type="text" id="settingStoreName" required />
+              </div>
+              <div class="form-field">
+                <label for="settingStoreOwner">Nama Pemilik / Catatan</label>
+                <input type="text" id="settingStoreOwner" placeholder="Mis. Toko Beras Pak/Bu ..." />
+              </div>
+              <button type="submit" class="btn btn-primary">Simpan Profil Toko</button>
+            </form>
+          </article>
+
+          <article class="card">
+            <h3>Backup &amp; Pulihkan Data</h3>
+            <p class="card-sub">Karena data disimpan di browser perangkat ini, lakukan backup rutin agar aman saat pindah laptop/HP.</p>
+            <div class="stack-actions">
+              <button type="button" class="btn btn-primary" id="exportJsonBtn">Download Backup (.json)</button>
+              <label class="btn btn-secondary file-btn">
+                Pulihkan dari File Backup (.json)
+                <input type="file" id="importJsonInput" accept=".json,application/json" hidden />
+              </label>
+            </div>
+          </article>
+
+          <article class="card">
+            <h3>Mode Uji Coba &amp; Reset</h3>
+            <p class="card-sub">Gunakan data contoh 60 hari untuk mencoba grafik harian &amp; bulanan, atau bersihkan transaksi demo sebelum dipakai berjualan nyata.</p>
+            <div class="stack-actions">
+              <button type="button" class="btn btn-secondary" id="loadDemoDataBtn">Isi Data Contoh (60 Hari)</button>
+              <button type="button" class="btn btn-danger-outline" id="clearTransactionsBtn">Hapus Semua Transaksi (Pertahankan Produk)</button>
+              <button type="button" class="btn btn-danger" id="resetAllBtn">Reset Pabrik (Kembali Awal)</button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Tambah / Edit Produk -->
+  <div class="modal-backdrop hidden" id="productModal" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="productModalTitle">Tambah Produk</h3>
+        <button type="button" class="icon-close" id="closeProductModalBtn" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="productForm" class="stack-form">
+        <input type="hidden" id="prodId" />
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="prodCategory">Kategori</label>
+            <select id="prodCategory" required>
+              <option value="beras">Beras</option>
+              <option value="telur">Telur</option>
+              <option value="minyak">Minyak Goreng</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="prodUnit">Satuan Jual</label>
+            <input type="text" id="prodUnit" placeholder="liter / kg / pcs" required />
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="prodName">Nama Produk / Varian</label>
+          <input type="text" id="prodName" placeholder="Mis. Beras Pulen 14rb, Sunco 2L..." required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="prodCost">Harga Modal (Rp)</label>
+            <input type="number" id="prodCost" min="0" step="any" required />
+          </div>
+          <div class="form-field">
+            <label for="prodSell">Harga Jual (Rp)</label>
+            <input type="number" id="prodSell" min="0" step="any" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="prodTargetMarginPct">Hitung dari Margin (%)</label>
+            <input type="number" id="prodTargetMarginPct" step="any" min="0" max="90" placeholder="Opsional" />
+          </div>
+          <div class="form-field">
+            <label for="prodBrand">Merk / Keterangan</label>
+            <input type="text" id="prodBrand" placeholder="Mis. Sunco / MinyakKita / IR64" />
+          </div>
+        </div>
+        <div class="margin-live-box" id="prodMarginLiveBox">
+          <span>Margin per satuan:</span>
+          <strong id="prodMarginPreview">Rp0 (0%)</strong>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" id="cancelProductModalBtn">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Produk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Detail Transaksi -->
+  <div class="modal-backdrop hidden" id="txDetailModal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Detail Transaksi</h3>
+        <button type="button" class="icon-close" id="closeTxDetailBtn" aria-label="Tutup">&times;</button>
+      </div>
+      <div id="txDetailContent"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Scripts modular (berjalan baik di file:// maupun http://) -->
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/pricing.js"></script>
+  <script defer src="js/charts.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
