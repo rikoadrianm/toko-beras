@@ -4,6 +4,7 @@
   const S = global.TokoStorage;
   const P = global.TokoPricing;
   const C = global.TokoCharts;
+  const GS = global.TokoSheetsSync;
 
   const state = {
     page: 'dashboard',
@@ -101,6 +102,57 @@
     document.title = `${storeName} — Pencatatan Penjualan`;
     $('settingStoreName').value = storeName;
     $('settingStoreOwner').value = (state.settings && state.settings.storeOwner) || '';
+    $('settingSheetsUrl').value = (state.settings && state.settings.sheetsUrl) || '';
+    $('settingSheetsEnabled').checked = Boolean(state.settings && state.settings.sheetsEnabled);
+    renderSheetsStatus();
+  }
+
+  function renderSheetsStatus() {
+    if (!GS) return;
+    const s = state.settings || {};
+    const pending = GS.getPendingCount();
+    const valid = GS.isValidUrl(s.sheetsUrl);
+    const dot = $('sidebarSheetsDot');
+    const txt = $('sidebarSheetsText');
+    const box = $('sheetsStatusBox');
+
+    dot.className = 'dot-sheets';
+    box.className = 'sheets-status-box';
+
+    if (!valid || !s.sheetsEnabled) {
+      txt.textContent = valid ? 'Google Sheets: Nonaktif' : 'Google Sheets: Belum diatur';
+      box.textContent = valid
+        ? 'Status: URL tersimpan, tetapi Auto-Sync sedang nonaktif.'
+        : 'Status: Belum terhubung ke Google Sheets. Klik "Panduan & Salin Script" untuk mulai.';
+      return;
+    }
+
+    if (pending > 0) {
+      dot.classList.add('pending');
+      box.classList.add('is-warn');
+      txt.textContent = `Google Sheets: ${pending} antrean`;
+      box.textContent = `Status: ${pending} perubahan menunggu koneksi internet untuk masuk ke Google Sheets.`;
+      return;
+    }
+
+    dot.classList.add('ok');
+    box.classList.add('is-ok');
+    const lastText = s.lastSheetsSyncAt
+      ? ` • Terakhir sinkron ${formatDateTimeDisplay(s.lastSheetsSyncAt)}`
+      : '';
+    txt.textContent = 'Google Sheets: Auto-Sync aktif';
+    box.textContent = `Status: Auto-Sync aktif ke Google Sheets${lastText}`;
+  }
+
+  async function syncOpInBackground(payload) {
+    if (!GS || !state.settings || !state.settings.sheetsEnabled) return;
+    const res = await GS.pushOrQueue(state.settings, payload);
+    if (res.status === 'synced') {
+      state.settings = await S.saveSettings({ lastSheetsSyncAt: new Date().toISOString() });
+    } else if (res.status === 'queued') {
+      toast('Disimpan lokal — akan otomatis masuk Google Sheets saat online.', 'warn');
+    }
+    renderSheetsStatus();
   }
 
   function renderEggTicker() {
@@ -512,7 +564,7 @@
     const totalCost = items.reduce((s, it) => s + it.subtotalCost, 0);
     const totalProfit = totalRevenue - totalCost;
 
-    await S.saveTransaction({
+    const savedTx = await S.saveTransaction({
       createdAt: txDate.toISOString(),
       dateKey: dateVal,
       monthKey: dateVal.slice(0, 7),
@@ -529,6 +581,7 @@
     $('kasirNote').value = '';
     toast(`Transaksi ${P.formatRp(totalRevenue)} tersimpan!`);
     await reloadData();
+    syncOpInBackground({ action: 'upsertTransaction', transaction: savedTx });
   }
 
   // ==================== PRODUK, MODAL & HARGA AGEN TELUR ====================
@@ -1152,7 +1205,7 @@
       }
       const note = $('eggNoteInput').value.trim() || 'Update harga agen telur';
 
-      await S.addPriceHistory({
+      const savedHistory = await S.addPriceHistory({
         productId: product.id,
         productName: product.name,
         oldCost: product.costPrice,
@@ -1171,6 +1224,8 @@
       $('eggNoteInput').value = '';
       toast(`Harga ${product.name} diperbarui: Jual ${P.formatRp(newSell)}/kg`);
       await reloadData();
+      await syncOpInBackground({ action: 'addPriceHistory', entry: savedHistory });
+      await syncOpInBackground({ action: 'syncProducts', products: state.products });
     });
 
     $('prodCategoryTabs').addEventListener('click', (e) => {
@@ -1246,6 +1301,7 @@
       closeProductModal();
       toast('Data produk tersimpan.');
       await reloadData();
+      syncOpInBackground({ action: 'syncProducts', products: state.products });
     });
 
     $('productsTableBody').addEventListener('click', async (e) => {
@@ -1262,6 +1318,7 @@
         await S.saveProduct({ ...prod, isActive: prod.isActive === false });
         toast(prod.isActive === false ? `${prod.name} diaktifkan.` : `${prod.name} dinonaktifkan.`);
         await reloadData();
+        syncOpInBackground({ action: 'syncProducts', products: state.products });
       }
     });
 
@@ -1296,14 +1353,121 @@
       const delBtn = e.target.closest('[data-del-tx]');
       if (delBtn) {
         if (!confirm('Hapus transaksi ini dari catatan?')) return;
-        await S.deleteTransaction(delBtn.dataset.delTx);
+        const deletedId = delBtn.dataset.delTx;
+        await S.deleteTransaction(deletedId);
         toast('Transaksi dihapus.');
         await reloadData();
+        syncOpInBackground({ action: 'deleteTransaction', id: deletedId });
       }
     });
     $('closeTxDetailBtn').addEventListener('click', () => $('txDetailModal').classList.add('hidden'));
 
     // Pengaturan
+    $('sheetsSettingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = $('settingSheetsUrl').value.trim();
+      const enabled = $('settingSheetsEnabled').checked;
+      if (enabled && !GS.isValidUrl(url)) {
+        toast('URL Web App Apps Script harus valid dan berakhiran /exec.', 'error');
+        return;
+      }
+      state.settings = await S.saveSettings({
+        sheetsUrl: url,
+        sheetsEnabled: enabled,
+        sheetsConfiguredByUser: true,
+      });
+      toast(enabled ? 'Auto-Sync Google Sheets diaktifkan.' : 'Pengaturan Google Sheets disimpan.');
+      renderSheetsStatus();
+      if (enabled && GS.getPendingCount() > 0) {
+        const res = await GS.flushQueue(state.settings);
+        if (res.flushed > 0) {
+          state.settings = await S.saveSettings({ lastSheetsSyncAt: new Date().toISOString() });
+          toast(`${res.flushed} antrean data berhasil dikirim ke Google Sheets.`);
+          renderSheetsStatus();
+        }
+      }
+    });
+
+    $('testSheetsBtn').addEventListener('click', async () => {
+      const url = $('settingSheetsUrl').value.trim();
+      if (!GS.isValidUrl(url)) {
+        toast('Masukkan URL Web App Apps Script (/exec) terlebih dahulu.', 'warn');
+        return;
+      }
+      const btn = $('testSheetsBtn');
+      btn.disabled = true;
+      btn.textContent = 'Menghubungkan...';
+      try {
+        const res = await GS.testConnection(url);
+        toast(res.message || 'Berhasil terhubung ke Google Sheets!');
+      } catch (err) {
+        toast(err.message || 'Gagal terhubung ke Google Sheets.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Tes Koneksi';
+      }
+    });
+
+    $('syncAllSheetsBtn').addEventListener('click', async () => {
+      const url = $('settingSheetsUrl').value.trim();
+      if (!GS.isValidUrl(url)) {
+        toast('Masukkan URL Web App Apps Script (/exec) terlebih dahulu.', 'warn');
+        return;
+      }
+      const btn = $('syncAllSheetsBtn');
+      btn.disabled = true;
+      btn.textContent = 'Menyinkronkan...';
+      try {
+        const res = await GS.syncAll(url, {
+          transactions: state.transactions,
+          priceHistory: state.priceHistory,
+          products: state.products,
+        });
+        state.settings = await S.saveSettings({
+          sheetsUrl: url,
+          sheetsEnabled: $('settingSheetsEnabled').checked,
+          lastSheetsSyncAt: new Date().toISOString(),
+        });
+        renderSheetsStatus();
+        toast(`Sinkron selesai: ${res.transactionsSynced || 0} transaksi baru & ${state.products.length} produk dikirim.`);
+      } catch (err) {
+        toast(err.message || 'Gagal sinkronisasi ke Google Sheets.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sinkronkan Semua Data ke Sheets';
+      }
+    });
+
+    $('openSheetsGuideBtn').addEventListener('click', () => {
+      $('appsScriptPreview').value = GS.APPS_SCRIPT_CODE;
+      $('sheetsGuideModal').classList.remove('hidden');
+    });
+    $('closeSheetsGuideBtn').addEventListener('click', () => {
+      $('sheetsGuideModal').classList.add('hidden');
+    });
+    $('copyAppsScriptBtn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(GS.APPS_SCRIPT_CODE);
+        toast('Kode Apps Script disalin! Tempel di Google Sheet -> Ekstensi -> Apps Script.');
+      } catch (_) {
+        const area = $('appsScriptPreview');
+        area.select();
+        document.execCommand('copy');
+        toast('Kode Apps Script disalin!');
+      }
+    });
+
+    window.addEventListener('online', async () => {
+      if (state.settings && state.settings.sheetsEnabled && GS.getPendingCount() > 0) {
+        const res = await GS.flushQueue(state.settings);
+        if (res.flushed > 0) {
+          state.settings = await S.saveSettings({ lastSheetsSyncAt: new Date().toISOString() });
+          toast(`Koneksi kembali: ${res.flushed} data tersinkron ke Google Sheets.`);
+          renderSheetsStatus();
+        }
+      }
+    });
+
     $('storeSettingsForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       await S.saveSettings({
@@ -1346,6 +1510,7 @@
     $('clearTransactionsBtn').addEventListener('click', async () => {
       if (!confirm('Hapus semua riwayat transaksi & histori harga, tetapi pertahankan daftar produk?')) return;
       await S.clearTransactionsOnly();
+      GS.clearQueue();
       toast('Semua transaksi dikosongkan.');
       await reloadData();
     });
@@ -1353,6 +1518,7 @@
     $('resetAllBtn').addEventListener('click', async () => {
       if (!confirm('Reset pabrik akan mengembalikan produk & menghapus seluruh transaksi. Lanjutkan?')) return;
       await S.resetFactory();
+      GS.clearQueue();
       toast('Aplikasi dikembalikan ke pengaturan awal.');
       await reloadData();
     });
@@ -1376,6 +1542,14 @@
     await S.initStorage();
     bindEvents();
     await reloadData();
+
+    if (GS && state.settings && state.settings.sheetsEnabled && GS.getPendingCount() > 0 && navigator.onLine) {
+      const res = await GS.flushQueue(state.settings);
+      if (res.flushed > 0) {
+        state.settings = await S.saveSettings({ lastSheetsSyncAt: new Date().toISOString() });
+        renderSheetsStatus();
+      }
+    }
   }
 
   document.addEventListener('DOMContentLoaded', bootstrap);

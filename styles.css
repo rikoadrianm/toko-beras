@@ -395,6 +395,7 @@ button, input, select {
 
 /* Form Controls */
 input[type="text"],
+input[type="url"],
 input[type="number"],
 input[type="search"],
 input[type="date"],
@@ -1175,6 +1176,116 @@ label {
   gap: 16px;
 }
 
+.settings-card-wide {
+  grid-column: 1 / -1;
+  border-color: #bbf7d0;
+  background: linear-gradient(180deg, #f8fdf9, #ffffff);
+}
+
+.sheets-form-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.sheets-actions-row {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sheets-status-box {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.sheets-status-box.is-ok {
+  background: var(--primary-soft);
+  border-color: #86efac;
+  color: var(--primary-hover);
+}
+
+.sheets-status-box.is-warn {
+  background: var(--accent-soft);
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.sheets-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: #b7d3c2;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 6px 8px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.sheets-badge:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dot-sheets {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+  flex-shrink: 0;
+}
+
+.dot-sheets.ok { background: #4ade80; }
+.dot-sheets.pending { background: #fbbf24; }
+
+.modal-wide {
+  max-width: 680px;
+}
+
+.guide-steps {
+  margin: 0 0 14px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+}
+
+.guide-steps a {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.code-box-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.code-preview {
+  width: 100%;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+  padding: 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: #0f1f17;
+  color: #dcfce7;
+  resize: vertical;
+}
+
 .stack-form {
   display: flex;
   flex-direction: column;
@@ -1356,7 +1467,8 @@ label {
   .kpi-grid,
   .chart-controls-bar,
   .egg-form-grid,
-  .form-row-2 {
+  .form-row-2,
+  .sheets-form-grid {
     grid-template-columns: 1fr;
   }
   .egg-preview-box {

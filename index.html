@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Toko Beras Keluarga — Pencatatan Penjualan & Margin</title>
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -54,6 +54,10 @@
           <span class="dot-online"></span>
           <span>Data tersimpan lokal (Offline Ready)</span>
         </div>
+        <button type="button" class="sheets-badge" id="sidebarSheetsBadge" data-goto="pengaturan">
+          <span class="dot-sheets" id="sidebarSheetsDot"></span>
+          <span id="sidebarSheetsText">Google Sheets: Belum diatur</span>
+        </button>
       </div>
     </aside>
 
@@ -487,6 +491,35 @@
       <!-- HALAMAN 5: PENGATURAN & BACKUP -->
       <section class="page" id="page-pengaturan">
         <div class="settings-grid">
+          <article class="card settings-card-wide">
+            <div class="card-header">
+              <div>
+                <h3>📊 Sinkronisasi Otomatis Google Sheets</h3>
+                <p class="card-sub">Setiap transaksi baru, hapus transaksi, perubahan harga agen telur, dan daftar produk otomatis tersimpan ke Google Sheets Anda (tanpa perlu download JSON manual). Jika sedang offline, data masuk antrean dan otomatis terkirim saat online.</p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="openSheetsGuideBtn">Panduan &amp; Salin Script</button>
+            </div>
+
+            <form id="sheetsSettingsForm" class="sheets-form-grid">
+              <div class="form-field sheets-url-field">
+                <label for="settingSheetsUrl">URL Web App Google Apps Script</label>
+                <input type="url" id="settingSheetsUrl" placeholder="https://script.google.com/macros/s/xxxxx/exec" />
+              </div>
+              <div class="form-field sheets-toggle-field">
+                <label class="privacy-toggle" for="settingSheetsEnabled">
+                  <input type="checkbox" id="settingSheetsEnabled" />
+                  <span>Aktifkan Auto-Sync</span>
+                </label>
+              </div>
+              <div class="sheets-actions-row">
+                <button type="submit" class="btn btn-primary">Simpan Pengaturan</button>
+                <button type="button" class="btn btn-secondary" id="testSheetsBtn">Tes Koneksi</button>
+                <button type="button" class="btn btn-secondary" id="syncAllSheetsBtn">Sinkronkan Semua Data ke Sheets</button>
+              </div>
+            </form>
+            <div class="sheets-status-box" id="sheetsStatusBox">Status: Belum terhubung ke Google Sheets.</div>
+          </article>
+
           <article class="card">
             <h3>Profil Toko</h3>
             <p class="card-sub">Ubah nama toko orang tua agar tampil di aplikasi &amp; hasil ekspor.</p>
@@ -599,13 +632,37 @@
     </div>
   </div>
 
+  <!-- Modal Panduan & Script Google Sheets -->
+  <div class="modal-backdrop hidden" id="sheetsGuideModal" role="dialog" aria-modal="true" aria-labelledby="sheetsGuideTitle">
+    <div class="modal-box modal-wide">
+      <div class="modal-head">
+        <h3 id="sheetsGuideTitle">Panduan Hubungkan ke Google Sheets (Gratis)</h3>
+        <button type="button" class="icon-close" id="closeSheetsGuideBtn" aria-label="Tutup">&times;</button>
+      </div>
+      <ol class="guide-steps">
+        <li>Buka <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a> untuk membuat Google Sheet baru (beri nama mis. <strong>Laporan Toko Beras</strong>).</li>
+        <li>Klik menu <strong>Ekstensi</strong> &rarr; <strong>Apps Script</strong>.</li>
+        <li>Hapus kode bawaan di editor, klik tombol <strong>Salin Kode Script</strong> di bawah, lalu tempel (<em>Paste</em>) dan tekan <strong>Ctrl+S</strong>.</li>
+        <li>Klik tombol biru <strong>Deploy</strong> &rarr; <strong>New deployment</strong> &rarr; ikon roda gigi pilih <strong>Web app</strong>.</li>
+        <li>Pada <em>Execute as</em> pilih <strong>Me</strong>, dan pada <em>Who has access</em> pilih <strong>Anyone</strong>, lalu klik <strong>Deploy</strong> (izinkan akses akun Google Anda).</li>
+        <li>Salin <strong>Web app URL</strong> (yang berakhiran <code>/exec</code>), tempel ke kolom di halaman Pengaturan, centang <strong>Aktifkan Auto-Sync</strong>, lalu klik <strong>Simpan Pengaturan</strong> &amp; <strong>Tes Koneksi</strong>.</li>
+      </ol>
+      <div class="code-box-head">
+        <span>Kode Google Apps Script (Code.gs)</span>
+        <button type="button" class="btn btn-primary btn-sm" id="copyAppsScriptBtn">Salin Kode Script</button>
+      </div>
+      <textarea class="code-preview" id="appsScriptPreview" readonly rows="10"></textarea>
+    </div>
+  </div>
+
   <!-- Toast Notifikasi -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
   <!-- Scripts modular (berjalan baik di file:// maupun http://) -->
-  <script defer src="js/storage.js"></script>
-  <script defer src="js/pricing.js"></script>
-  <script defer src="js/charts.js"></script>
-  <script defer src="js/app.js"></script>
+  <script defer src="storage.js"></script>
+  <script defer src="pricing.js"></script>
+  <script defer src="charts.js"></script>
+  <script defer src="sheets-sync.js"></script>
+  <script defer src="app.js"></script>
 </body>
 </html>

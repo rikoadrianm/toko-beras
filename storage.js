@@ -5,10 +5,16 @@
   const DB_VERSION = 1;
   const LS_FALLBACK_KEY = 'toko_beras_fallback_v1';
 
+  const DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbykhheClj3XGEeqrsB2o4Fs7bbW1_B1-BYQFYbLUbD1ZC7Jl2LqP6qKEYurxcyxhjaL/exec';
+
   const DEFAULT_SETTINGS = {
     storeName: 'Toko Beras Keluarga',
     storeOwner: 'Kasir Toko Sembako',
     seededProducts: false,
+    sheetsUrl: DEFAULT_SHEETS_URL,
+    sheetsEnabled: true,
+    sheetsConfiguredByUser: false,
+    lastSheetsSyncAt: '',
   };
 
   function getSeedProducts() {
@@ -273,7 +279,13 @@
   async function getSettings() {
     const rows = await idbGetAll('settings');
     const found = rows.find((r) => r.key === 'app');
-    return found ? { ...DEFAULT_SETTINGS, ...found } : { ...DEFAULT_SETTINGS };
+    if (!found) return { ...DEFAULT_SETTINGS };
+    const merged = { ...DEFAULT_SETTINGS, ...found };
+    if (!found.sheetsUrl && !found.sheetsConfiguredByUser) {
+      merged.sheetsUrl = DEFAULT_SHEETS_URL;
+      merged.sheetsEnabled = true;
+    }
+    return merged;
   }
 
   async function saveSettings(partial) {
